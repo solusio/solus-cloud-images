@@ -108,7 +108,7 @@
         "windows/scripts/*",
         "windows/files/cloudbase-init.conf",
         "windows/files/cloudbase-init-unattend.conf",
-        "windows/files/unattend.xml"
+        "windows/files/unattend-2025.xml"
       ]
     }
   ],
