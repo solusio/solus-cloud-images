@@ -43,7 +43,8 @@
 		        <CreatePartition wcm:action="add">
 				<Order>3</Order>
 				<Type>Primary</Type>
-				<Size>750</Size>
+				<!-- Leave room for WinRE updates so servicing can keep Recovery before C:. -->
+				<Size>1536</Size>
 			</CreatePartition>
 
 			<!-- Data partition -->
