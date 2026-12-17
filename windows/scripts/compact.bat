@@ -23,7 +23,7 @@ if not exist "C:\Windows\Temp\SDelete.zip" (
 if not exist "C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi" (
   powershell -Command "(New-Object System.Net.Webclient).DownloadFile('https://cloudbase.it/downloads/CloudbaseInitSetup_Stable_x64.msi', 'C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi' )" < NUL
 )
-msiexec /qb /i C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi
+msiexec /qn /norestart /i C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi
 
 if not exist "C:\Windows\Temp\sdelete.exe" (
 	cmd /c ""C:\Program Files\7-Zip\7z.exe" x C:\Windows\Temp\SDelete.zip -oC:\Windows\Temp"
