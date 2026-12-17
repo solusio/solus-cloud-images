@@ -63,6 +63,10 @@ For example, if the image OS is Fedora, run the following command:
 
 `./build.sh build fedora`
 
+`./build.sh build windows-2025` uses Microsoft's refreshed Evaluation ISO and the standard Windows Setup licensing flow. It writes to `output/windows`.
+
+Windows Server 2025 runs Sysprep as the elevated build user (`clouduser` by default), without a desktop package registration repair script.
+
 You can also launch some additional actions that will be executed with the build:
 
 - To transfer a built OS image to another server via scp, run `./build.sh` with the `--opt_destination` option, for example:

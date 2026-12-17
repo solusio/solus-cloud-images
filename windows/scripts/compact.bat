@@ -27,7 +27,10 @@ rem force TLS 1.2, retry the download up to 5 times, verify the MSI is >1MB, and
 rem after install abort the whole build (exit 1) if cloudbase-init.exe is absent
 rem rather than ship a broken image.
 powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $u='https://cloudbase.it/downloads/CloudbaseInitSetup_Stable_x64.msi'; $o='C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi'; for($i=1;$i -le 5;$i++){ try { (New-Object System.Net.WebClient).DownloadFile($u,$o); if((Get-Item $o -ErrorAction Stop).Length -gt 1MB){ break } } catch { Write-Host ('cloudbase-init download attempt '+$i+' failed: '+$_.Exception.Message) }; Start-Sleep -Seconds 10 }" <NUL
-msiexec /qb /i C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi
+rem Install silently and never let the installer restart the machine: a restart
+rem here would cut off the rest of this script and the build. /norestart only
+rem defers a reboot the MSI might ask for; the next reboot (sysprep) completes it.
+msiexec /qn /norestart /i C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi
 
 if not exist "C:\Program Files\Cloudbase Solutions\Cloudbase-Init\Python\Scripts\cloudbase-init.exe" (
   echo ERROR: cloudbase-init failed to install - aborting build to avoid shipping a broken image.
