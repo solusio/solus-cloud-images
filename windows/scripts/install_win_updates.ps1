@@ -15,7 +15,8 @@ function runSchtasks
     return $output
 }
 
-runSchtasks("/Create /RU SYSTEM /RL HIGHEST /SC ONSTART /TN Windows_updates /TR 'powershell -File C:\Windows\Temp\InstallUpdates.ps1'")
+# Reboots or provisioning retries can leave this startup task registered.
+runSchtasks("/Create /RU SYSTEM /RL HIGHEST /SC ONSTART /TN Windows_updates /TR 'powershell -File C:\Windows\Temp\InstallUpdates.ps1' /F")
 
 runSchtasks('/Run /TN Windows_updates')
 

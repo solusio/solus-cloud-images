@@ -10,8 +10,8 @@
     "memory": "4096",
     "ssh_winrm_host_port": "2299",
     "virtio_win_iso": "./virtio-win.iso",
-    "iso_url": "https://s3.eu-central-1.amazonaws.com/images.dev.solusvm.com/win2025-eval-26100.1742.240906-0331.iso",
-    "iso_checksum": "sha256:d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d",
+    "iso_url": "https://software-static.download.prss.microsoft.com/dbazure/998969d5-f34g-4e03-ac9d-1f9786c66749/26100.32230.260111-0550.lt_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso",
+    "iso_checksum": "sha256:7b052573ba7894c9924e3e87ba732ccd354d18cb75a883efa9b900ea125bfd51",
     "iso_target_path": "./windows2025.iso",
     "windows_version": "2025",
     "autounattend": "windows/http/2025/Autounattend.xml",
@@ -73,7 +73,7 @@
         ],
         [
           "-drive",
-          "file={{user `output_directory`}}/{{ user `output_image_name`}}.qcow2,if=virtio,cache=writeback,discard=ignore,format=qcow2,index=2"
+          "file={{user `output_directory`}}/{{ user `output_image_name`}}.qcow2,if=virtio,cache=writeback,discard=unmap,format=qcow2,index=2"
         ]
       ],
       "iso_checksum": "{{ user `iso_checksum` }}",
@@ -96,9 +96,10 @@
       "accelerator": "kvm",
       "headless": "{{ user `headless` }}",
       "output_directory": "{{user `output_directory`}}",
-      "shutdown_command": "a:/sysprep2025.bat",
+      "shutdown_command": "powershell.exe -NoProfile -File A:\\schedule-sysprep2025.ps1 -AnswerFile A:\\unattend-2025-default.xml",
       "shutdown_timeout": "15m",
       "disk_size": "{{ user `disk_size` }}",
+      "disk_compression": true,
       "boot_wait": "1s",
       "boot_command": [
           "<up><up>"
@@ -108,7 +109,7 @@
         "windows/scripts/*",
         "windows/files/cloudbase-init.conf",
         "windows/files/cloudbase-init-unattend.conf",
-        "windows/files/unattend.xml"
+        "windows/files/unattend-2025-default.xml"
       ]
     }
   ],
@@ -140,10 +141,10 @@
       "execute_command": "{{ .Vars }} cmd /c \"{{ .Path }}\"",
       "scripts": [
         "windows/scripts/pin-powershell.bat",
-        "windows/scripts/set-winrm-automatic.bat",
         "windows/scripts/uac-enable.bat",
         "windows/scripts/dis-updates.bat",
-        "windows/scripts/compact.bat"
+        "windows/scripts/compact.bat",
+        "windows/scripts/set-winrm-automatic.bat"
       ],
       "type": "windows-shell"
     }
