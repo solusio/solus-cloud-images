@@ -20,10 +20,19 @@ if not exist "C:\Windows\Temp\SDelete.zip" (
   powershell -Command "(New-Object System.Net.WebClient).DownloadFile('https://vagrantboxes.blob.core.windows.net/box/sdelete/v1.6.1/sdelete.exe', 'C:\Windows\Temp\sdelete.exe')" <NUL
 )
 
-if not exist "C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi" (
-  powershell -Command "(New-Object System.Net.Webclient).DownloadFile('https://cloudbase.it/downloads/CloudbaseInitSetup_Stable_x64.msi', 'C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi' )" < NUL
-)
+rem cloudbase-init is required at deploy time: it consumes the SolusVM metadata
+rem and finishes OOBE. A transient download failure here produced an image that
+rem booted to "Windows could not start the installation process". Hardened:
+rem force TLS 1.2, retry the download up to 5 times, verify the MSI is >1MB, and
+rem after install abort the whole build (exit 1) if cloudbase-init.exe is absent
+rem rather than ship a broken image.
+powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $u='https://cloudbase.it/downloads/CloudbaseInitSetup_Stable_x64.msi'; $o='C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi'; for($i=1;$i -le 5;$i++){ try { (New-Object System.Net.WebClient).DownloadFile($u,$o); if((Get-Item $o -ErrorAction Stop).Length -gt 1MB){ break } } catch { Write-Host ('cloudbase-init download attempt '+$i+' failed: '+$_.Exception.Message) }; Start-Sleep -Seconds 10 }" <NUL
 msiexec /qb /i C:\Windows\Temp\CloudbaseInitSetup_Stable_x64.msi
+
+if not exist "C:\Program Files\Cloudbase Solutions\Cloudbase-Init\Python\Scripts\cloudbase-init.exe" (
+  echo ERROR: cloudbase-init failed to install - aborting build to avoid shipping a broken image.
+  exit 1
+)
 
 if not exist "C:\Windows\Temp\sdelete.exe" (
 	cmd /c ""C:\Program Files\7-Zip\7z.exe" x C:\Windows\Temp\SDelete.zip -oC:\Windows\Temp"
