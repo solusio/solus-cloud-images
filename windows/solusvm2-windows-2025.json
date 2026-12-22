@@ -2,7 +2,8 @@
   "variables": {
     "user": "clouduser",
     "password": "clouduser",
-    "disk_size": "30000",
+    "disk_size": "min",
+    "build_disk_size": "40000",
     "output_directory": "output/windows",
     "output_image_name": "solus-windows-server-2025",
     "name": "windows-server-2025-standard-x64-eval",
@@ -73,7 +74,7 @@
         ],
         [
           "-drive",
-          "file={{user `output_directory`}}/{{ user `output_image_name`}}.qcow2,if=virtio,cache=writeback,discard=unmap,format=qcow2,index=2"
+          "file={{user `output_directory`}}/{{ user `output_image_name`}}.qcow2,if=virtio,cache=writeback,discard=unmap,detect-zeroes=unmap,format=qcow2,index=2"
         ]
       ],
       "iso_checksum": "{{ user `iso_checksum` }}",
@@ -98,11 +99,11 @@
       "output_directory": "{{user `output_directory`}}",
       "shutdown_command": "powershell.exe -NoProfile -File A:\\schedule-sysprep2025.ps1 -AnswerFile A:\\unattend-2025-default.xml",
       "shutdown_timeout": "15m",
-      "disk_size": "{{ user `disk_size` }}",
+      "disk_size": "{{ user `build_disk_size` }}",
       "disk_compression": true,
       "boot_wait": "1s",
       "boot_command": [
-          "<up><up>"
+          "<up><wait><up><wait><up><wait><up><wait><up><wait><up><wait><up><wait><up><wait><up><wait><enter>"
       ],
       "floppy_files": [
         "{{ user `autounattend` }}",
@@ -135,6 +136,24 @@
     },
     {
       "type": "windows-restart",
+      "restart_timeout": "60m",
+      "restart_check_command": "powershell -NoProfile -ExecutionPolicy Bypass -File A:\\wait-servicing-idle-2025.ps1"
+    },
+    {
+      "type": "windows-restart",
+      "restart_timeout": "60m",
+      "restart_check_command": "powershell -NoProfile -ExecutionPolicy Bypass -File A:\\wait-servicing-idle-2025.ps1"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "windows/scripts/cleanup-component-store.ps1"
+      ],
+      "elevated_user": "{{ user `winrm_username` }}",
+      "elevated_password": "{{ user `winrm_password` }}"
+    },
+    {
+      "type": "windows-restart",
       "restart_timeout": "60m"
     },
     {
@@ -147,6 +166,14 @@
         "windows/scripts/set-winrm-automatic.bat"
       ],
       "type": "windows-shell"
+    }
+  ],
+  "post-processors": [
+    {
+      "type": "shell-local",
+      "inline": [
+        "windows/shrink-windows-image.sh {{user `output_directory`}}/{{user `output_image_name`}}.qcow2 {{user `disk_size`}}"
+      ]
     }
   ]
 }
