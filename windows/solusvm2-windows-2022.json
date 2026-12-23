@@ -2,7 +2,8 @@
   "variables": {
     "user": "clouduser",
     "password": "clouduser",
-    "disk_size": "12000",
+    "disk_size": "16000",
+    "build_disk_size": "26000",
     "output_directory": "output/windows",
     "output_image_name": "solus-windows-server-2022",
     "name": "windows-server-2022-standard-x64-eval",
@@ -63,12 +64,13 @@
       "vnc_port_max": 5901,
       "winrm_use_ssl": "false",
       "winrm_insecure": "true",
+      "winrm_use_ntlm": "true",
       "accelerator": "kvm",
       "headless": "{{ user `headless` }}",
       "output_directory": "{{user `output_directory`}}",
-      "shutdown_command": "a:/sysprep.bat",
+      "shutdown_command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File A:\\start-sysprep2022.ps1",
       "shutdown_timeout": "15m",
-      "disk_size": "{{ user `disk_size` }}",
+      "disk_size": "{{ user `build_disk_size` }}",
       "floppy_files": [
         "{{ user `autounattend` }}",
         "windows/scripts/*",
@@ -90,17 +92,46 @@
       "type": "windows-restart"
     },
     {
-      "type": "file",
-      "source": "windows/scripts/InstallUpdates.ps1",
-      "destination": "C:\\Windows\\Temp\\InstallUpdates.ps1"
-    },
-    {
-      "type": "powershell",
-      "script": "windows/scripts/install_win_updates.ps1"
+      "type": "windows-update"
     },
     {
       "type": "windows-restart",
       "restart_timeout": "60m"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "windows/scripts/cleanup-component-store.ps1"
+      ],
+      "elevated_user": "SYSTEM",
+      "elevated_password": ""
+    },
+    {
+      "type": "windows-restart",
+      "restart_timeout": "60m"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "windows/scripts/disable-pagefile-2022.ps1"
+      ],
+      "elevated_user": "SYSTEM",
+      "elevated_password": ""
+    },
+    {
+      "type": "windows-restart",
+      "restart_timeout": "60m"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "windows/scripts/shrink-partition-2022.ps1"
+      ],
+      "environment_vars": [
+        "IMAGE_TARGET_MIB={{ user `disk_size` }}"
+      ],
+      "elevated_user": "SYSTEM",
+      "elevated_password": ""
     },
     {
       "execute_command": "{{ .Vars }} cmd /c \"{{ .Path }}\"",
@@ -112,6 +143,20 @@
         "windows/scripts/compact.bat"
       ],
       "type": "windows-shell"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "windows/scripts/cleanup.ps1"
+      ]
+    }
+  ],
+  "post-processors": [
+    {
+      "type": "shell-local",
+      "inline": [
+        "qemu-img resize --shrink {{user `output_directory`}}/{{user `output_image_name`}}.qcow2 {{user `disk_size`}}M"
+      ]
     }
   ]
 }
