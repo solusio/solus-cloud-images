@@ -1,6 +1,11 @@
+if not exist "%~1" (
+  echo Windows Server 2025 Sysprep answer file is missing. 1>&2
+  exit /b 1
+)
+
 net stop tiledatamodelsvc
 
-msiexec /i f:\guest-agent\qemu-ga-x86_64.msi
+msiexec /qn /norestart /i f:\guest-agent\qemu-ga-x86_64.msi
 sc config qemu-ga start=auto
 sc config "QEMU Guest Agent VSS Provider" start=auto
 certutil -addstore "TrustedPublisher" a:\certificate.cer
@@ -18,11 +23,6 @@ netsh advfirewall firewall set rule group="File and Printer Sharing" new enable=
 
 cmd /c Net user clouduser /active:no
 
-if exist a:\unattend.xml (
-  c:\windows\system32\sysprep\sysprep.exe /generalize /oobe /shutdown /unattend:a:\unattend.xml
-) else (
-  del /F \Windows\System32\Sysprep\unattend.xml
-  c:\windows\system32\sysprep\sysprep.exe /generalize /oobe /shutdown /quiet  
-)
+c:\windows\system32\sysprep\sysprep.exe /generalize /oobe /shutdown /unattend:"%~1"
 
 C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -File a:\disable-winrm.ps1
